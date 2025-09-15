@@ -1,358 +1,293 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, Search, Edit, Trash2, Package, AlertTriangle, Leaf, Droplets } from 'lucide-react';
 import DataTable from '../UI/DataTable';
 
-interface Ingredient {
-  id: string;
-  nomIngredient: string;
-  categorie: 'Légumes' | 'Fruits' | 'Viandes' | 'Poissons' | 'Céréales' | 'Légumineuses' | 'Produits laitiers' | 'Épices' | 'Huiles' | 'Autres';
-  typeIngredient: 'Frais' | 'Surgelé' | 'Conserve' | 'Sec' | 'Liquide';
-  valeurNutritionnelle: {
-    calories: number; // pour 100g
-    proteines: number;
-    glucides: number;
-    lipides: number;
-    fibres: number;
-    sodium: number;
+interface Allergie {
+  ID_ALLERGIE: string;
+  NOM_ALLERGIE: string;
+  patients?: Patient[];
+}
+
+interface Patient {
+  ID_PATIENT: string;
+  ID_PERSONNE: string;
+  ID_LIT: string;
+  DATE_ADMISSION: string;
+  personne: {
+    ID_PERSONNE: string;
+    NOM: string;
+    PRENOM: string;
+    DATE_NAISSANCE: string;
+    GENRE: string;
+    TELEPHONE: string;
+    EMAIL: string;
   };
-  allergenes: string[];
-  saisonnier: boolean;
-  saisonDisponible?: string[];
-  coutUnitaire: number; // en euros par kg ou litre
-  fournisseur: string;
-  dureeConservation: number; // en jours
-  conditionsStockage: string;
-  statut: 'Disponible' | 'Rupture' | 'Saisonnier indisponible';
-  notes?: string;
-  dateAjout: string;
+  allergies: Allergie[];
+}
+
+interface Ingredient {
+  ID_INGREDIENT: string;
+  NOM_INGREDIENT: string;
+  TYPE_INGREDIENT?: string;
+  allergies: Allergie[];
+}
+
+interface CreateIngredientRequest {
+  NOM_INGREDIENT: string;
+  TYPE_INGREDIENT?: string;
+  ALLERGIES: string[];
+}
+
+interface UpdateIngredientRequest {
+  NOM_INGREDIENT?: string;
+  TYPE_INGREDIENT?: string;
+  ALLERGIES?: string[];
 }
 
 const IngredientManagement: React.FC = () => {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([
-    {
-      id: '1',
-      nomIngredient: 'Saumon frais',
-      categorie: 'Poissons',
-      typeIngredient: 'Frais',
-      valeurNutritionnelle: {
-        calories: 208,
-        proteines: 25.4,
-        glucides: 0,
-        lipides: 12.4,
-        fibres: 0,
-        sodium: 59
-      },
-      allergenes: ['Poisson'],
-      saisonnier: false,
-      coutUnitaire: 18.50,
-      fournisseur: 'Poissonnerie Atlantique',
-      dureeConservation: 2,
-      conditionsStockage: 'Réfrigéré 0-4°C',
-      statut: 'Disponible',
-      notes: 'Riche en oméga-3, excellente source de protéines',
-      dateAjout: '2025-01-15'
-    },
-    {
-      id: '2',
-      nomIngredient: 'Courgettes',
-      categorie: 'Légumes',
-      typeIngredient: 'Frais',
-      valeurNutritionnelle: {
-        calories: 17,
-        proteines: 1.2,
-        glucides: 3.1,
-        lipides: 0.3,
-        fibres: 1.0,
-        sodium: 8
-      },
-      allergenes: [],
-      saisonnier: true,
-      saisonDisponible: ['Printemps', 'Été', 'Automne'],
-      coutUnitaire: 2.80,
-      fournisseur: 'Maraîchers Locaux',
-      dureeConservation: 7,
-      conditionsStockage: 'Réfrigéré 8-12°C',
-      statut: 'Disponible',
-      notes: 'Légume peu calorique, riche en eau',
-      dateAjout: '2025-01-10'
-    },
-    {
-      id: '3',
-      nomIngredient: 'Quinoa',
-      categorie: 'Céréales',
-      typeIngredient: 'Sec',
-      valeurNutritionnelle: {
-        calories: 368,
-        proteines: 14.1,
-        glucides: 57.2,
-        lipides: 6.1,
-        fibres: 7.0,
-        sodium: 5
-      },
-      allergenes: [],
-      saisonnier: false,
-      coutUnitaire: 8.20,
-      fournisseur: 'Bio Distribution',
-      dureeConservation: 365,
-      conditionsStockage: 'Sec, température ambiante',
-      statut: 'Disponible',
-      notes: 'Pseudo-céréale sans gluten, protéines complètes',
-      dateAjout: '2025-01-08'
-    },
-    {
-      id: '4',
-      nomIngredient: 'Lait écrémé',
-      categorie: 'Produits laitiers',
-      typeIngredient: 'Liquide',
-      valeurNutritionnelle: {
-        calories: 34,
-        proteines: 3.4,
-        glucides: 5.0,
-        lipides: 0.1,
-        fibres: 0,
-        sodium: 44
-      },
-      allergenes: ['Lait'],
-      saisonnier: false,
-      coutUnitaire: 1.20,
-      fournisseur: 'Laiterie Centrale',
-      dureeConservation: 7,
-      conditionsStockage: 'Réfrigéré 0-4°C',
-      statut: 'Disponible',
-      notes: 'Source de calcium et protéines, faible en matières grasses',
-      dateAjout: '2025-01-12'
-    },
-    {
-      id: '5',
-      nomIngredient: 'Fraises',
-      categorie: 'Fruits',
-      typeIngredient: 'Frais',
-      valeurNutritionnelle: {
-        calories: 32,
-        proteines: 0.7,
-        glucides: 7.7,
-        lipides: 0.3,
-        fibres: 2.0,
-        sodium: 1
-      },
-      allergenes: [],
-      saisonnier: true,
-      saisonDisponible: ['Printemps', 'Été'],
-      coutUnitaire: 6.50,
-      fournisseur: 'Producteurs Régionaux',
-      dureeConservation: 3,
-      conditionsStockage: 'Réfrigéré 0-4°C',
-      statut: 'Saisonnier indisponible',
-      notes: 'Riche en vitamine C et antioxydants',
-      dateAjout: '2025-01-05'
-    }
-  ]);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [typeFilter, setTypeFilter] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
   const [showModal, setShowModal] = useState(false);
   const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null);
-  const [formData, setFormData] = useState<Partial<Ingredient>>({});
+  const [formData, setFormData] = useState<{
+    NOM_INGREDIENT: string;
+    TYPE_INGREDIENT: string;
+    ALLERGIES: string[];
+  }>({
+    NOM_INGREDIENT: '',
+    TYPE_INGREDIENT: '',
+    ALLERGIES: []
+  });
+
+  const API_BASE_URL = 'http://127.0.0.1:8000/api';
+  const AUTH_TOKEN = '7|H9xp9dy7zpy6xcw8R1PrZeDZy6ufetAKUDoOayPJe7a76025';
+
+  const apiRequest = async (url: string, options: RequestInit = {}) => {
+    const response = await fetch(`${API_BASE_URL}${url}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${AUTH_TOKEN}`,
+        ...options.headers,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    return response.json();
+  };
+
+  const fetchIngredients = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await apiRequest('/ingredients');
+      setIngredients(data.data);
+    } catch (err) {
+      setError(`Erreur lors du chargement des ingrédients: ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchAllergies = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await apiRequest('/allergies');
+      setAllergies(data.data);
+    } catch (err) {
+      setError(`Erreur lors du chargement des allergies: ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const [allergies, setAllergies] = useState<Allergie[]>([]);
+
+  useEffect(() => {
+    fetchAllergies();
+  }, []);
+
+  const createIngredient = async (ingredientData: CreateIngredientRequest) => {
+    try {
+      const data = await apiRequest('/ingredients', {
+        method: 'POST',
+        body: JSON.stringify(ingredientData),
+      });
+      await fetchIngredients(); // Refresh the list
+      return data;
+    } catch (err) {
+      throw new Error(`Erreur lors de la création: ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
+    }
+  };
+
+  const updateIngredient = async (id: string, ingredientData: UpdateIngredientRequest) => {
+    try {
+      const data = await apiRequest(`/ingredients/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(ingredientData),
+      });
+      await fetchIngredients(); // Refresh the list
+      return data;
+    } catch (err) {
+      throw new Error(`Erreur lors de la modification: ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
+    }
+  };
+
+  const deleteIngredient = async (id: string) => {
+    try {
+      await apiRequest(`/ingredients/${id}`, {
+        method: 'DELETE',
+      });
+      await fetchIngredients(); // Refresh the list
+    } catch (err) {
+      throw new Error(`Erreur lors de la suppression: ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
+    }
+  };
+
+  useEffect(() => {
+    fetchIngredients();
+  }, []);
 
   const filteredIngredients = ingredients.filter(ingredient => {
-    const matchesSearch = ingredient.nomIngredient.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         ingredient.categorie.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = !categoryFilter || ingredient.categorie === categoryFilter;
-    const matchesType = !typeFilter || ingredient.typeIngredient === typeFilter;
-    const matchesStatus = !statusFilter || ingredient.statut === statusFilter;
+    const matchesSearch = ingredient.NOM_INGREDIENT.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (ingredient.TYPE_INGREDIENT && ingredient.TYPE_INGREDIENT.toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesType = !typeFilter || ingredient.TYPE_INGREDIENT === typeFilter;
     
-    return matchesSearch && matchesCategory && matchesType && matchesStatus;
+    return matchesSearch && matchesType;
   });
 
   const handleAddIngredient = () => {
     setEditingIngredient(null);
     setFormData({
-      nomIngredient: '',
-      categorie: 'Légumes',
-      typeIngredient: 'Frais',
-      valeurNutritionnelle: {
-        calories: 0,
-        proteines: 0,
-        glucides: 0,
-        lipides: 0,
-        fibres: 0,
-        sodium: 0
-      },
-      allergenes: [],
-      saisonnier: false,
-      saisonDisponible: [],
-      coutUnitaire: 0,
-      fournisseur: '',
-      dureeConservation: 0,
-      conditionsStockage: '',
-      statut: 'Disponible',
-      notes: '',
-      dateAjout: new Date().toISOString().split('T')[0]
+      NOM_INGREDIENT: '',
+      TYPE_INGREDIENT: '',
+      ALLERGIES: []
     });
     setShowModal(true);
   };
 
   const handleEditIngredient = (ingredient: Ingredient) => {
     setEditingIngredient(ingredient);
-    setFormData(ingredient);
+    setFormData({
+      NOM_INGREDIENT: ingredient.NOM_INGREDIENT,
+      TYPE_INGREDIENT: ingredient.TYPE_INGREDIENT || '',
+      ALLERGIES: ingredient.allergies.map(allergy => allergy.ID_ALLERGIE)
+    });
     setShowModal(true);
   };
 
-  const handleDeleteIngredient = (id: string) => {
+  const handleDeleteIngredient = async (id: string) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cet ingrédient ?')) {
-      setIngredients(ingredients.filter(i => i.id !== id));
+      try {
+        await deleteIngredient(id);
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'Erreur lors de la suppression');
+      }
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (editingIngredient) {
-      setIngredients(ingredients.map(i => 
-        i.id === editingIngredient.id ? { ...formData as Ingredient, id: editingIngredient.id } : i
-      ));
-    } else {
-      const newIngredient: Ingredient = {
-        ...formData as Ingredient,
-        id: Date.now().toString()
-      };
-      setIngredients([...ingredients, newIngredient]);
+    try {
+      if (editingIngredient) {
+        const updateData: UpdateIngredientRequest = {};
+        if (formData.NOM_INGREDIENT !== editingIngredient.NOM_INGREDIENT) {
+          updateData.NOM_INGREDIENT = formData.NOM_INGREDIENT;
+        }
+        if (formData.TYPE_INGREDIENT !== editingIngredient.TYPE_INGREDIENT) {
+          updateData.TYPE_INGREDIENT = formData.TYPE_INGREDIENT;
+        }
+        if (JSON.stringify(formData.ALLERGIES) !== JSON.stringify(editingIngredient.allergies.map(a => a.ID_ALLERGIE))) {
+          updateData.ALLERGIES = formData.ALLERGIES;
+        }
+        
+        await updateIngredient(editingIngredient.ID_INGREDIENT, updateData);
+      } else {
+        await createIngredient(formData);
+      }
+      
+      setShowModal(false);
+      setFormData({
+        NOM_INGREDIENT: '',
+        TYPE_INGREDIENT: '',
+        ALLERGIES: []
+      });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Erreur lors de l\'opération');
     }
+  };
+
+  const getTypeIcon = (type?: string) => {
+    if (!type) return <Package className="h-4 w-4 text-gray-500" />;
     
-    setShowModal(false);
-    setFormData({});
-  };
-
-  const getStatusColor = (statut: string) => {
-    switch (statut) {
-      case 'Disponible': return 'bg-green-100 text-green-800';
-      case 'Rupture': return 'bg-red-100 text-red-800';
-      case 'Saisonnier indisponible': return 'bg-yellow-100 text-yellow-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getCategoryColor = (categorie: string) => {
-    switch (categorie) {
-      case 'Légumes': return 'bg-green-100 text-green-800';
-      case 'Fruits': return 'bg-red-100 text-red-800';
-      case 'Viandes': return 'bg-red-100 text-red-800';
-      case 'Poissons': return 'bg-blue-100 text-blue-800';
-      case 'Céréales': return 'bg-yellow-100 text-yellow-800';
-      case 'Légumineuses': return 'bg-orange-100 text-orange-800';
-      case 'Produits laitiers': return 'bg-purple-100 text-purple-800';
-      case 'Épices': return 'bg-pink-100 text-pink-800';
-      case 'Huiles': return 'bg-amber-100 text-amber-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'Frais': return <Leaf className="h-4 w-4 text-green-500" />;
-      case 'Surgelé': return <Package className="h-4 w-4 text-blue-500" />;
-      case 'Conserve': return <Package className="h-4 w-4 text-orange-500" />;
-      case 'Sec': return <Package className="h-4 w-4 text-brown-500" />;
-      case 'Liquide': return <Droplets className="h-4 w-4 text-blue-500" />;
+    switch (type.toLowerCase()) {
+      case 'frais': return <Leaf className="h-4 w-4 text-green-500" />;
+      case 'surgelé': case 'surgele': return <Package className="h-4 w-4 text-blue-500" />;
+      case 'conserve': return <Package className="h-4 w-4 text-orange-500" />;
+      case 'sec': return <Package className="h-4 w-4 text-brown-500" />;
+      case 'liquide': case 'boisson': return <Droplets className="h-4 w-4 text-blue-500" />;
+      case 'patte': case 'pâte': return <Package className="h-4 w-4 text-yellow-500" />;
       default: return <Package className="h-4 w-4 text-gray-500" />;
     }
   };
 
-  const categories = ['Légumes', 'Fruits', 'Viandes', 'Poissons', 'Céréales', 'Légumineuses', 'Produits laitiers', 'Épices', 'Huiles', 'Autres'];
-  const types = ['Frais', 'Surgelé', 'Conserve', 'Sec', 'Liquide'];
-  const statuses = ['Disponible', 'Rupture', 'Saisonnier indisponible'];
-  const saisons = ['Printemps', 'Été', 'Automne', 'Hiver'];
+  const getTypeColor = (type?: string) => {
+    if (!type) return 'bg-gray-100 text-gray-800';
+    
+    switch (type.toLowerCase()) {
+      case 'frais': return 'bg-green-100 text-green-800';
+      case 'surgelé': case 'surgele': return 'bg-blue-100 text-blue-800';
+      case 'conserve': return 'bg-orange-100 text-orange-800';
+      case 'sec': return 'bg-yellow-100 text-yellow-800';
+      case 'liquide': case 'boisson': return 'bg-blue-100 text-blue-800';
+      case 'patte': case 'pâte': return 'bg-yellow-100 text-yellow-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  // Get unique types for filter
+  const uniqueTypes = Array.from(new Set(ingredients.map(i => i.TYPE_INGREDIENT).filter(Boolean)));
 
   const columns = [
     {
       key: 'ingredient',
       label: 'Ingrédient',
       render: (ingredient: Ingredient) => (
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3"  style={{marginLeft:"50px"}}>
           <div className="p-2 bg-green-100 rounded-lg">
             <Package className="h-5 w-5 text-green-600" />
           </div>
           <div>
-            <div className="font-medium text-gray-900">{ingredient.nomIngredient}</div>
-            <div className="text-sm text-gray-500">{ingredient.fournisseur}</div>
+            <div className="font-medium text-gray-900">{ingredient.NOM_INGREDIENT}</div>
           </div>
         </div>
       )
     },
     {
-      key: 'categorie',
-      label: 'Catégorie',
+      key: 'type',
+      label: 'Type',
       render: (ingredient: Ingredient) => (
         <div>
-          <span className={`inline-block px-2 py-1 text-xs font-medium rounded-full ${getCategoryColor(ingredient.categorie)}`}>
-            {ingredient.categorie}
-          </span>
-          <div className="flex items-center space-x-1 mt-1">
-            {getTypeIcon(ingredient.typeIngredient)}
-            <span className="text-xs text-gray-500">{ingredient.typeIngredient}</span>
-          </div>
-        </div>
-      )
-    },
-    {
-      key: 'nutrition',
-      label: 'Nutrition (100g)',
-      render: (ingredient: Ingredient) => (
-        <div className="text-sm">
-          <div className="font-medium text-gray-900">{ingredient.valeurNutritionnelle.calories} kcal</div>
-          <div className="text-xs text-gray-500">
-            P: {ingredient.valeurNutritionnelle.proteines}g | 
-            G: {ingredient.valeurNutritionnelle.glucides}g | 
-            L: {ingredient.valeurNutritionnelle.lipides}g
-          </div>
-          {ingredient.valeurNutritionnelle.sodium > 100 && (
-            <div className="text-xs text-orange-600 flex items-center space-x-1 mt-1">
-              <AlertTriangle className="h-3 w-3" />
-              <span>Sodium élevé</span>
-            </div>
-          )}
-        </div>
-      )
-    },
-    {
-      key: 'cout',
-      label: 'Coût',
-      render: (ingredient: Ingredient) => (
-        <div className="text-center">
-          <div className="font-medium text-gray-900">{ingredient.coutUnitaire.toFixed(2)} €</div>
-          <div className="text-xs text-gray-500">par kg/L</div>
-        </div>
-      )
-    },
-    {
-      key: 'conservation',
-      label: 'Conservation',
-      render: (ingredient: Ingredient) => (
-        <div className="text-sm">
-          <div className="font-medium text-gray-900">{ingredient.dureeConservation} jours</div>
-          <div className="text-xs text-gray-500 max-w-xs truncate">{ingredient.conditionsStockage}</div>
-        </div>
-      )
-    },
-    {
-      key: 'saisonnier',
-      label: 'Disponibilité',
-      render: (ingredient: Ingredient) => (
-        <div>
-          {ingredient.saisonnier ? (
+          {ingredient.TYPE_INGREDIENT ? (
             <div>
-              <div className="flex items-center space-x-1 mb-1">
-                <Leaf className="h-3 w-3 text-green-500" />
-                <span className="text-xs text-green-600">Saisonnier</span>
-              </div>
-              <div className="text-xs text-gray-500">
-                {ingredient.saisonDisponible?.join(', ')}
+              <span className={`inline-block px-2 py-1 text-xs font-medium rounded-full ${getTypeColor(ingredient.TYPE_INGREDIENT)}`}>
+                {ingredient.TYPE_INGREDIENT}
+              </span>
+              <div className="flex items-center space-x-1 mt-1 justify-center">
+                {getTypeIcon(ingredient.TYPE_INGREDIENT)}
+                <span className="text-xs text-gray-500">{ingredient.TYPE_INGREDIENT}</span>
               </div>
             </div>
           ) : (
-            <span className="text-xs text-gray-600">Toute l'année</span>
+            <span className="text-xs text-gray-500">Non spécifié</span>
           )}
         </div>
       )
@@ -362,47 +297,40 @@ const IngredientManagement: React.FC = () => {
       label: 'Allergènes',
       render: (ingredient: Ingredient) => (
         <div className="space-y-1">
-          {ingredient.allergenes.length > 0 ? (
-            ingredient.allergenes.slice(0, 2).map((allergen, index) => (
-              <div key={index} className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded flex items-center space-x-1">
+          {ingredient.allergies && ingredient.allergies.length > 0 ? (
+            ingredient.allergies.slice(0, 2).map((allergie) => (
+              <div key={allergie.ID_ALLERGIE} className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded flex items-center space-x-1">
                 <AlertTriangle className="h-3 w-3" />
-                <span>{allergen}</span>
+                <span>{allergie.NOM_ALLERGIE || `ID: ${allergie.ID_ALLERGIE}`}</span>
               </div>
             ))
           ) : (
             <span className="text-xs text-gray-500">Aucun</span>
           )}
-          {ingredient.allergenes.length > 2 && (
+          {ingredient.allergies && ingredient.allergies.length > 2 && (
             <div className="text-xs text-gray-500">
-              +{ingredient.allergenes.length - 2} autres
+              +{ingredient.allergies.length - 2} autres
             </div>
           )}
         </div>
       )
     },
     {
-      key: 'statut',
-      label: 'Statut',
-      render: (ingredient: Ingredient) => (
-        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(ingredient.statut)}`}>
-          {ingredient.statut}
-        </span>
-      )
-    },
-    {
       key: 'actions',
       label: 'Actions',
       render: (ingredient: Ingredient) => (
-        <div className="flex space-x-2">
+        <div className="flex space-x-2 justify-center">
           <button
             onClick={() => handleEditIngredient(ingredient)}
             className="text-blue-600 hover:text-blue-800"
+            title="Modifier"
           >
             <Edit className="h-4 w-4" />
           </button>
           <button
-            onClick={() => handleDeleteIngredient(ingredient.id)}
+            onClick={() => handleDeleteIngredient(ingredient.ID_INGREDIENT)}
             className="text-red-600 hover:text-red-800"
+            title="Supprimer"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -413,10 +341,20 @@ const IngredientManagement: React.FC = () => {
 
   const stats = {
     total: ingredients.length,
-    disponibles: ingredients.filter(i => i.statut === 'Disponible').length,
-    saisonniers: ingredients.filter(i => i.saisonnier).length,
-    coutMoyen: (ingredients.reduce((sum, i) => sum + i.coutUnitaire, 0) / ingredients.length).toFixed(2)
+    withAllergies: ingredients.filter(i => i.allergies && i.allergies.length > 0).length,
+    withType: ingredients.filter(i => i.TYPE_INGREDIENT).length,
+    withoutType: ingredients.filter(i => !i.TYPE_INGREDIENT).length
   };
+
+  if (loading) {
+    return (
+        <div className="flex items-center justify-center h-64" style={{marginTop: '100px'}}>
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500 mx-auto"></div>
+          </div>
+        </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -430,6 +368,15 @@ const IngredientManagement: React.FC = () => {
           <span>Nouvel Ingrédient</span>
         </button>
       </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-center space-x-2">
+            <AlertTriangle className="h-5 w-5 text-red-400" />
+            <p className="text-red-700">{error}</p>
+          </div>
+        </div>
+      )}
 
       {/* Statistics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -445,8 +392,17 @@ const IngredientManagement: React.FC = () => {
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Disponibles</p>
-              <p className="text-2xl font-bold text-green-600">{stats.disponibles}</p>
+              <p className="text-sm text-gray-600">Avec allergènes</p>
+              <p className="text-2xl font-bold text-red-600">{stats.withAllergies}</p>
+            </div>
+            <AlertTriangle className="h-8 w-8 text-red-400" />
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-lg border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600">Avec type</p>
+              <p className="text-2xl font-bold text-green-600">{stats.withType}</p>
             </div>
             <Package className="h-8 w-8 text-green-400" />
           </div>
@@ -454,19 +410,10 @@ const IngredientManagement: React.FC = () => {
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Saisonniers</p>
-              <p className="text-2xl font-bold text-orange-600">{stats.saisonniers}</p>
+              <p className="text-sm text-gray-600">Sans type</p>
+              <p className="text-2xl font-bold text-orange-600">{stats.withoutType}</p>
             </div>
-            <Leaf className="h-8 w-8 text-orange-400" />
-          </div>
-        </div>
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600">Coût Moyen</p>
-              <p className="text-2xl font-bold text-purple-600">{stats.coutMoyen} €</p>
-            </div>
-            <Package className="h-8 w-8 text-purple-400" />
+            <Package className="h-8 w-8 text-orange-400" />
           </div>
         </div>
       </div>
@@ -484,37 +431,15 @@ const IngredientManagement: React.FC = () => {
                 className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full"
               />
             </div>
-            
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Toutes catégories</option>
-              {categories.map(category => (
-                <option key={category} value={category}>{category}</option>
-              ))}
-            </select>
 
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
               className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             >
-              <option value="">Tous types</option>
-              {types.map(type => (
+              <option value="">Tous les types</option>
+              {uniqueTypes.map(type => (
                 <option key={type} value={type}>{type}</option>
-              ))}
-            </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Tous statuts</option>
-              {statuses.map(status => (
-                <option key={status} value={status}>{status}</option>
               ))}
             </select>
 
@@ -527,320 +452,99 @@ const IngredientManagement: React.FC = () => {
         <DataTable
           data={filteredIngredients}
           columns={columns}
-          keyField="id"
+          keyField="ID_INGREDIENT"
         />
       </div>
 
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">
               {editingIngredient ? 'Modifier l\'Ingrédient' : 'Nouvel Ingrédient'}
             </h2>
             
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Informations générales */}
-              <div className="border-b border-gray-200 pb-4">
-                <h3 className="text-lg font-medium text-gray-900 mb-3">Informations générales</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom de l'ingrédient</label>
-                    <input
-                      type="text"
-                      value={formData.nomIngredient || ''}
-                      onChange={(e) => setFormData({...formData, nomIngredient: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Fournisseur</label>
-                    <input
-                      type="text"
-                      value={formData.fournisseur || ''}
-                      onChange={(e) => setFormData({...formData, fournisseur: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Catégorie</label>
-                    <select
-                      value={formData.categorie || 'Légumes'}
-                      onChange={(e) => setFormData({...formData, categorie: e.target.value as any})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      {categories.map(category => (
-                        <option key={category} value={category}>{category}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                    <select
-                      value={formData.typeIngredient || 'Frais'}
-                      onChange={(e) => setFormData({...formData, typeIngredient: e.target.value as any})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      {types.map(type => (
-                        <option key={type} value={type}>{type}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Coût unitaire (€/kg ou L)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={formData.coutUnitaire || 0}
-                      onChange={(e) => setFormData({...formData, coutUnitaire: parseFloat(e.target.value) || 0})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Statut</label>
-                    <select
-                      value={formData.statut || 'Disponible'}
-                      onChange={(e) => setFormData({...formData, statut: e.target.value as any})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      {statuses.map(status => (
-                        <option key={status} value={status}>{status}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Nom de l'ingrédient <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.NOM_INGREDIENT}
+                  onChange={(e) => setFormData({...formData, NOM_INGREDIENT: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  required
+                  placeholder="Ex: pain farine"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Type d'ingrédient
+                </label>
+                <input
+                  type="text"
+                  value={formData.TYPE_INGREDIENT}
+                  onChange={(e) => setFormData({...formData, TYPE_INGREDIENT: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  placeholder="Ex: patte, boisson, frais, etc."
+                />
               </div>
 
-              {/* Valeurs nutritionnelles */}
-              <div className="border-b border-gray-200 pb-4">
-                <h3 className="text-lg font-medium text-gray-900 mb-3">Valeurs nutritionnelles (pour 100g)</h3>
-                <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Calories</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.valeurNutritionnelle?.calories || 0}
-                      onChange={(e) => setFormData({
-                        ...formData, 
-                        valeurNutritionnelle: {
-                          ...formData.valeurNutritionnelle,
-                          calories: parseInt(e.target.value) || 0
-                        }
-                      })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Protéines (g)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={formData.valeurNutritionnelle?.proteines || 0}
-                      onChange={(e) => setFormData({
-                        ...formData, 
-                        valeurNutritionnelle: {
-                          ...formData.valeurNutritionnelle,
-                          proteines: parseFloat(e.target.value) || 0
-                        }
-                      })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Glucides (g)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={formData.valeurNutritionnelle?.glucides || 0}
-                      onChange={(e) => setFormData({
-                        ...formData, 
-                        valeurNutritionnelle: {
-                          ...formData.valeurNutritionnelle,
-                          glucides: parseFloat(e.target.value) || 0
-                        }
-                      })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Lipides (g)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={formData.valeurNutritionnelle?.lipides || 0}
-                      onChange={(e) => setFormData({
-                        ...formData, 
-                        valeurNutritionnelle: {
-                          ...formData.valeurNutritionnelle,
-                          lipides: parseFloat(e.target.value) || 0
-                        }
-                      })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Fibres (g)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={formData.valeurNutritionnelle?.fibres || 0}
-                      onChange={(e) => setFormData({
-                        ...formData, 
-                        valeurNutritionnelle: {
-                          ...formData.valeurNutritionnelle,
-                          fibres: parseFloat(e.target.value) || 0
-                        }
-                      })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Sodium (mg)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.valeurNutritionnelle?.sodium || 0}
-                      onChange={(e) => setFormData({
-                        ...formData, 
-                        valeurNutritionnelle: {
-                          ...formData.valeurNutritionnelle,
-                          sodium: parseInt(e.target.value) || 0
-                        }
-                      })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Conservation et saisonnalité */}
-              <div className="border-b border-gray-200 pb-4">
-                <h3 className="text-lg font-medium text-gray-900 mb-3">Conservation et disponibilité</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Durée de conservation (jours)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.dureeConservation || 0}
-                      onChange={(e) => setFormData({...formData, dureeConservation: parseInt(e.target.value) || 0})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Conditions de stockage</label>
-                    <input
-                      type="text"
-                      value={formData.conditionsStockage || ''}
-                      onChange={(e) => setFormData({...formData, conditionsStockage: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <label className="flex items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      checked={formData.saisonnier || false}
-                      onChange={(e) => setFormData({...formData, saisonnier: e.target.checked})}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="text-sm font-medium text-gray-700">Ingrédient saisonnier</span>
-                  </label>
-                </div>
-
-                {formData.saisonnier && (
-                  <div className="mt-4">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Saisons de disponibilité</label>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                      {saisons.map(saison => (
-                        <label key={saison} className="flex items-center space-x-2">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Allergènes
+                </label>
+                <div className="space-y-2">
+                  <div className="max-h-32 overflow-y-auto border border-gray-300 rounded-lg p-2">
+                    {allergies.length > 0 ? (
+                      allergies.map((allergie) => (
+                        <label key={allergie.ID_ALLERGIE} className="flex items-center space-x-2 py-1">
                           <input
                             type="checkbox"
-                            checked={formData.saisonDisponible?.includes(saison) || false}
+                            checked={formData.ALLERGIES.includes(allergie.ID_ALLERGIE)}
                             onChange={(e) => {
-                              const currentSaisons = formData.saisonDisponible || [];
                               if (e.target.checked) {
                                 setFormData({
                                   ...formData, 
-                                  saisonDisponible: [...currentSaisons, saison]
+                                  ALLERGIES: [...formData.ALLERGIES, allergie.ID_ALLERGIE]
                                 });
                               } else {
                                 setFormData({
                                   ...formData, 
-                                  saisonDisponible: currentSaisons.filter(s => s !== saison)
+                                  ALLERGIES: formData.ALLERGIES.filter(id => id !== allergie.ID_ALLERGIE)
                                 });
                               }
                             }}
                             className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                           />
-                          <span className="text-sm text-gray-700">{saison}</span>
+                          <span className="text-sm text-gray-700">
+                            {allergie.NOM_ALLERGIE || `ID: ${allergie.ID_ALLERGIE}`}
+                          </span>
                         </label>
-                      ))}
-                    </div>
+                      ))
+                    ) : (
+                      <p className="text-sm text-gray-500">Aucune allergie disponible</p>
+                    )}
                   </div>
-                )}
-              </div>
-
-              {/* Allergènes et notes */}
-              <div>
-                <div className="grid grid-cols-1 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Allergènes</label>
-                    <input
-                      type="text"
-                      value={formData.allergenes?.join(', ') || ''}
-                      onChange={(e) => setFormData({...formData, allergenes: e.target.value.split(', ').filter(all => all.trim())})}
-                      placeholder="Séparer par des virgules"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-                    <textarea
-                      value={formData.notes || ''}
-                      onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                      rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
+                  <p className="text-xs text-gray-500">
+                    Sélectionnez les allergènes associés à cet ingrédient
+                  </p>
                 </div>
               </div>
 
               <div className="flex justify-end space-x-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => {
+                    setShowModal(false);
+                    setFormData({
+                      NOM_INGREDIENT: '',
+                      TYPE_INGREDIENT: '',
+                      ALLERGIES: []
+                    });
+                  }}
                   className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
                 >
                   Annuler
@@ -861,4 +565,3 @@ const IngredientManagement: React.FC = () => {
 };
 
 export default IngredientManagement;
-

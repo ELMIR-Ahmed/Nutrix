@@ -22,7 +22,7 @@ class Service extends Model
         return $this->hasMany(Salle::class, 'ID_SERVICE', 'ID_SERVICE');
     }
 
-    public function menus_standard() {
+    public function menu_standard() {
         return $this->hasMany(MenuStandard::class, 'ID_SERVICE', 'ID_SERVICE');
     }
 

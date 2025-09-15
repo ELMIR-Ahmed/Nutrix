@@ -12,7 +12,7 @@ class AllergieController extends Controller
 
     public function index()
     {
-        $allergies = Allergie::all();
+        $allergies = Allergie::with('patients')->get();
 
         if($allergies->isEmpty()) {
             return $this->error(null, "Aucune allergie trouvé !", 404);
@@ -36,7 +36,8 @@ class AllergieController extends Controller
 
     public function show(Allergie $allergy)
     {
-        return $this->success($allergy, "Allergie trouvé !", 200);
+        $allergie = Allergie::with('patients.personne')->find($allergy["ID_ALLERGIE"]);
+        return $this->success($allergie, "Allergie trouvé !", 200);
     }
 
     public function update(Request $request, Allergie $allergy)

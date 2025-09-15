@@ -1,345 +1,222 @@
-import React, { useState } from 'react';
-import { Plus, Search, Edit, Trash2, AlertTriangle, Users, Shield, Eye } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Plus, Search, Edit, Trash2, AlertTriangle, Users, Eye, Loader2 } from 'lucide-react';
 import DataTable from '../UI/DataTable';
 
-interface Allergy {
-  id: string;
-  nomAllergie: string;
-  categorie: 'Alimentaire' | 'Médicamenteuse' | 'Environnementale' | 'Autre';
-  severite: 'Légère' | 'Modérée' | 'Sévère' | 'Critique';
-  symptomes: string[];
-  ingredientsInterdits: string[];
-  platsInterdits: string[];
-  substituts: string[];
-  patientsAfectes: number;
-  precautions: string;
-  notes?: string;
-  dateCreation: string;
-  statut: 'Actif' | 'Inactif';
+// Types d'interfaces
+interface Allergie {
+  ID_ALLERGIE: string;
+  NOM_ALLERGIE: string;
+  patients?: Patient[];
+}
+
+interface Patient {
+  ID_PATIENT: string;
+  ID_PERSONNE: string;
+  ID_LIT: string;
+  DATE_ADMISSION: string;
+  personne: {
+    ID_PERSONNE: string;
+    NOM: string;
+    PRENOM: string;
+    DATE_NAISSANCE: string;
+    GENRE: string;
+    TELEPHONE: string;
+    EMAIL: string;
+  };
+  allergies: Allergie[];
 }
 
 const AllergyManagement: React.FC = () => {
-  const [allergies, setAllergies] = useState<Allergy[]>([
-    {
-      id: '1',
-      nomAllergie: 'Gluten',
-      categorie: 'Alimentaire',
-      severite: 'Modérée',
-      symptomes: ['Douleurs abdominales', 'Diarrhée', 'Ballonnements', 'Fatigue'],
-      ingredientsInterdits: ['Blé', 'Orge', 'Seigle', 'Avoine non certifiée'],
-      platsInterdits: ['Pain classique', 'Pâtes de blé', 'Biscuits traditionnels'],
-      substituts: ['Quinoa', 'Riz', 'Sarrasin', 'Farine de riz'],
-      patientsAfectes: 8,
-      precautions: 'Vérifier tous les ingrédients, attention aux contaminations croisées',
-      notes: 'Maladie cœliaque confirmée, régime strict nécessaire',
-      dateCreation: '2025-01-10',
-      statut: 'Actif'
-    },
-    {
-      id: '2',
-      nomAllergie: 'Fruits de mer',
-      categorie: 'Alimentaire',
-      severite: 'Sévère',
-      symptomes: ['Urticaire', 'Gonflement', 'Difficultés respiratoires', 'Choc anaphylactique'],
-      ingredientsInterdits: ['Crevettes', 'Crabes', 'Homard', 'Moules', 'Huîtres', 'Coquilles Saint-Jacques'],
-      platsInterdits: ['Paella', 'Bouillabaisse', 'Plateau de fruits de mer'],
-      substituts: ['Poisson blanc', 'Volaille', 'Tofu mariné'],
-      patientsAfectes: 3,
-      precautions: 'Éviter toute contamination croisée, avoir de l\'épinéphrine disponible',
-      notes: 'Allergie sévère, risque de choc anaphylactique',
-      dateCreation: '2025-01-08',
-      statut: 'Actif'
-    },
-    {
-      id: '3',
-      nomAllergie: 'Lactose',
-      categorie: 'Alimentaire',
-      severite: 'Légère',
-      symptomes: ['Ballonnements', 'Diarrhée', 'Crampes abdominales', 'Gaz'],
-      ingredientsInterdits: ['Lait de vache', 'Fromage', 'Beurre', 'Crème fraîche', 'Yaourt'],
-      platsInterdits: ['Gratin dauphinois', 'Quiche lorraine', 'Crème brûlée'],
-      substituts: ['Lait d\'amande', 'Lait de soja', 'Fromage végétal', 'Yaourt de coco'],
-      patientsAfectes: 12,
-      precautions: 'Vérifier la présence de lactose dans les produits transformés',
-      notes: 'Intolérance au lactose, pas d\'allergie vraie',
-      dateCreation: '2025-01-05',
-      statut: 'Actif'
-    },
-    {
-      id: '4',
-      nomAllergie: 'Arachides',
-      categorie: 'Alimentaire',
-      severite: 'Critique',
-      symptomes: ['Choc anaphylactique', 'Œdème de Quincke', 'Arrêt respiratoire'],
-      ingredientsInterdits: ['Cacahuètes', 'Huile d\'arachide', 'Beurre de cacahuète'],
-      platsInterdits: ['Satay', 'Pad thaï', 'Cookies aux cacahuètes'],
-      substituts: ['Graines de tournesol', 'Amandes', 'Noix de cajou'],
-      patientsAfectes: 2,
-      precautions: 'URGENCE MÉDICALE - Épinéphrine immédiate, éviter toute trace',
-      notes: 'Allergie extrêmement sévère, protocole d\'urgence activé',
-      dateCreation: '2025-01-12',
-      statut: 'Actif'
-    },
-    {
-      id: '5',
-      nomAllergie: 'Œufs',
-      categorie: 'Alimentaire',
-      severite: 'Modérée',
-      symptomes: ['Éruption cutanée', 'Nausées', 'Vomissements', 'Douleurs abdominales'],
-      ingredientsInterdits: ['Œufs entiers', 'Blanc d\'œuf', 'Jaune d\'œuf', 'Poudre d\'œuf'],
-      platsInterdits: ['Omelette', 'Mayonnaise', 'Gâteaux traditionnels', 'Quiche'],
-      substituts: ['Compote de pommes', 'Graines de lin', 'Aquafaba', 'Substitut d\'œuf commercial'],
-      patientsAfectes: 5,
-      precautions: 'Vérifier tous les produits de boulangerie et pâtisserie',
-      notes: 'Allergie courante chez les enfants, peut disparaître avec l\'âge',
-      dateCreation: '2025-01-15',
-      statut: 'Actif'
-    }
-  ]);
-
+  const [allergies, setAllergies] = useState<Allergie[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('');
-  const [severityFilter, setSeverityFilter] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
   const [showModal, setShowModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [editingAllergy, setEditingAllergy] = useState<Allergy | null>(null);
-  const [selectedAllergy, setSelectedAllergy] = useState<Allergy | null>(null);
-  const [formData, setFormData] = useState<Partial<Allergy>>({});
+  const [editingAllergie, setEditingAllergie] = useState<Allergie | null>(null);
+  const [selectedAllergie, setSelectedAllergie] = useState<Allergie | null>(null);
+  const [formData, setFormData] = useState<{ NOM_ALLERGIE: string }>({ NOM_ALLERGIE: '' });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredAllergies = allergies.filter(allergy => {
-    const matchesSearch = allergy.nomAllergie.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         allergy.categorie.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = !categoryFilter || allergy.categorie === categoryFilter;
-    const matchesSeverity = !severityFilter || allergy.severite === severityFilter;
-    const matchesStatus = !statusFilter || allergy.statut === statusFilter;
+  // Configuration API
+  const API_BASE_URL = 'http://127.0.0.1:8000/api';
+  const AUTH_TOKEN = '7|H9xp9dy7zpy6xcw8R1PrZeDZy6ufetAKUDoOayPJe7a76025';
+
+  // Fonction pour faire des appels API
+  const apiCall = async (url: string, options: RequestInit = {}) => {
+    const defaultOptions: RequestInit = {
+      headers: {
+        'Authorization': `Bearer ${AUTH_TOKEN}`,
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+      ...options,
+    };
+
+    const response = await fetch(`${API_BASE_URL}${url}`, defaultOptions);
     
-    return matchesSearch && matchesCategory && matchesSeverity && matchesStatus;
-  });
+    if (!response.ok) {
+      throw new Error(`Erreur HTTP: ${response.status}`);
+    }
+    
+    // Pour les requêtes DELETE, on ne parse pas le JSON s'il n'y a pas de contenu
+    if (response.status === 204 || options.method === 'DELETE') {
+      return null;
+    }
+    
+    return response.json();
+  };
+
+  // Charger les allergies au montage du composant
+  useEffect(() => {
+    loadAllergies();
+  }, []);
+
+  const loadAllergies = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiCall('/allergies');
+      setAllergies(data.data || []);
+    } catch (err) {
+      setError('Erreur lors du chargement des allergies');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredAllergies = allergies.filter(allergy =>
+    allergy.NOM_ALLERGIE.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const handleAddAllergy = () => {
-    setEditingAllergy(null);
-    setFormData({
-      nomAllergie: '',
-      categorie: 'Alimentaire',
-      severite: 'Légère',
-      symptomes: [],
-      ingredientsInterdits: [],
-      platsInterdits: [],
-      substituts: [],
-      patientsAfectes: 0,
-      precautions: '',
-      notes: '',
-      dateCreation: new Date().toISOString().split('T')[0],
-      statut: 'Actif'
-    });
+    setEditingAllergie(null);
+    setFormData({ NOM_ALLERGIE: '' });
     setShowModal(true);
   };
 
-  const handleEditAllergy = (allergy: Allergy) => {
-    setEditingAllergy(allergy);
-    setFormData(allergy);
+  const handleEditAllergie = (allergie: Allergie) => {
+    setEditingAllergie(allergie);
+    setFormData({ NOM_ALLERGIE: allergie.NOM_ALLERGIE });
     setShowModal(true);
   };
 
-  const handleViewDetails = (allergy: Allergy) => {
-    setSelectedAllergy(allergy);
-    setShowDetailModal(true);
+  const handleViewDetails = async (allergie: Allergie) => {
+    try {
+      setLoading(true);
+      const detailedAllergie = await apiCall(`/allergies/${allergie.ID_ALLERGIE}`);
+      console.log(detailedAllergie);
+      setSelectedAllergie(detailedAllergie.data);
+      setShowDetailModal(true);
+    } catch (err) {
+      setError('Erreur lors du chargement des détails');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDeleteAllergy = (id: string) => {
+  const handleDeleteAllergie = async (id: string) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette allergie ?')) {
-      setAllergies(allergies.filter(a => a.id !== id));
+      try {
+        setLoading(true);
+        await apiCall(`/allergies/${id}`, { method: 'DELETE' });
+        setAllergies(allergies.filter(a => a.ID_ALLERGIE !== id));
+      } catch (err) {
+        setError('Erreur lors de la suppression de l\'allergie');
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
+    if (!formData.NOM_ALLERGIE.trim()) return;
     
-    if (editingAllergy) {
-      setAllergies(allergies.map(a => 
-        a.id === editingAllergy.id ? { ...formData as Allergy, id: editingAllergy.id } : a
-      ));
-    } else {
-      const newAllergy: Allergy = {
-        ...formData as Allergy,
-        id: Date.now().toString()
-      };
-      setAllergies([...allergies, newAllergy]);
-    }
-    
-    setShowModal(false);
-    setFormData({});
-  };
+    setLoading(true);
+    setError(null);
 
-  const getSeverityColor = (severite: string) => {
-    switch (severite) {
-      case 'Légère': return 'bg-green-100 text-green-800';
-      case 'Modérée': return 'bg-yellow-100 text-yellow-800';
-      case 'Sévère': return 'bg-orange-100 text-orange-800';
-      case 'Critique': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getCategoryColor = (categorie: string) => {
-    switch (categorie) {
-      case 'Alimentaire': return 'bg-blue-100 text-blue-800';
-      case 'Médicamenteuse': return 'bg-purple-100 text-purple-800';
-      case 'Environnementale': return 'bg-green-100 text-green-800';
-      case 'Autre': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
+    try {
+      if (editingAllergie) {
+        const updatedAllergie = await apiCall(`/allergies/${editingAllergie.ID_ALLERGIE}`, {
+          method: 'PUT',
+          body: JSON.stringify(formData),
+        });
+        setAllergies(allergies.map(a =>
+          a.ID_ALLERGIE === editingAllergie.ID_ALLERGIE ? updatedAllergie : a
+        ));
+      } else {
+        const newAllergie = await apiCall('/allergies', {
+          method: 'POST',
+          body: JSON.stringify(formData),
+        });
+        setAllergies([...allergies, newAllergie]);
+      }
+      setShowModal(false);
+      setFormData({ NOM_ALLERGIE: '' });
+    } catch (err) {
+      setError(editingAllergie ? 'Erreur lors de la mise à jour' : 'Erreur lors de la création');
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
   };
-
-  const getStatusColor = (statut: string) => {
-    switch (statut) {
-      case 'Actif': return 'bg-green-100 text-green-800';
-      case 'Inactif': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getSeverityIcon = (severite: string) => {
-    switch (severite) {
-      case 'Légère': return <Shield className="h-4 w-4 text-green-500" />;
-      case 'Modérée': return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
-      case 'Sévère': return <AlertTriangle className="h-4 w-4 text-orange-500" />;
-      case 'Critique': return <AlertTriangle className="h-4 w-4 text-red-500" />;
-      default: return <Shield className="h-4 w-4 text-gray-500" />;
-    }
-  };
-
-  const categories = ['Alimentaire', 'Médicamenteuse', 'Environnementale', 'Autre'];
-  const severities = ['Légère', 'Modérée', 'Sévère', 'Critique'];
-  const statuses = ['Actif', 'Inactif'];
 
   const columns = [
     {
       key: 'allergie',
       label: 'Allergie',
-      render: (allergy: Allergy) => (
-        <div className="flex items-center space-x-3">
+      render: (allergie: Allergie) => (
+        <div className="flex items-center space-x-3 justify-center">
           <div className="p-2 bg-red-100 rounded-lg">
             <AlertTriangle className="h-5 w-5 text-red-600" />
           </div>
           <div>
-            <div className="font-medium text-gray-900">{allergy.nomAllergie}</div>
-            <span className={`inline-block px-2 py-1 text-xs font-medium rounded-full mt-1 ${getCategoryColor(allergy.categorie)}`}>
-              {allergy.categorie}
-            </span>
+            <div className="font-medium text-gray-900">{allergie.NOM_ALLERGIE}</div>
+            <div className="text-sm text-gray-500">ID: {allergie.ID_ALLERGIE}</div>
           </div>
-        </div>
-      )
-    },
-    {
-      key: 'severite',
-      label: 'Sévérité',
-      render: (allergy: Allergy) => (
-        <div className="flex items-center space-x-2">
-          {getSeverityIcon(allergy.severite)}
-          <span className={`px-2 py-1 text-xs font-medium rounded-full ${getSeverityColor(allergy.severite)}`}>
-            {allergy.severite}
-          </span>
         </div>
       )
     },
     {
       key: 'patients',
       label: 'Patients Affectés',
-      render: (allergy: Allergy) => (
-        <div className="flex items-center space-x-2">
+      render: (allergie: Allergie) => (
+        <div className="flex items-center space-x-2 justify-center">
           <Users className="h-4 w-4 text-gray-400" />
-          <span className="font-medium text-gray-900">{allergy.patientsAfectes}</span>
+          <span className="font-medium text-gray-900">
+            {allergie.patients ? allergie.patients.length : 0}
+          </span>
         </div>
-      )
-    },
-    {
-      key: 'symptomes',
-      label: 'Symptômes Principaux',
-      render: (allergy: Allergy) => (
-        <div className="space-y-1">
-          {allergy.symptomes.slice(0, 2).map((symptome, index) => (
-            <div key={index} className="text-xs bg-gray-100 px-2 py-1 rounded">
-              {symptome}
-            </div>
-          ))}
-          {allergy.symptomes.length > 2 && (
-            <div className="text-xs text-gray-500">
-              +{allergy.symptomes.length - 2} autres
-            </div>
-          )}
-        </div>
-      )
-    },
-    {
-      key: 'interdictions',
-      label: 'Ingrédients Interdits',
-      render: (allergy: Allergy) => (
-        <div className="space-y-1">
-          {allergy.ingredientsInterdits.slice(0, 2).map((ingredient, index) => (
-            <div key={index} className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
-              {ingredient}
-            </div>
-          ))}
-          {allergy.ingredientsInterdits.length > 2 && (
-            <div className="text-xs text-gray-500">
-              +{allergy.ingredientsInterdits.length - 2} autres
-            </div>
-          )}
-        </div>
-      )
-    },
-    {
-      key: 'substituts',
-      label: 'Substituts',
-      render: (allergy: Allergy) => (
-        <div className="space-y-1">
-          {allergy.substituts.slice(0, 2).map((substitut, index) => (
-            <div key={index} className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-              {substitut}
-            </div>
-          ))}
-          {allergy.substituts.length > 2 && (
-            <div className="text-xs text-gray-500">
-              +{allergy.substituts.length - 2} autres
-            </div>
-          )}
-        </div>
-      )
-    },
-    {
-      key: 'statut',
-      label: 'Statut',
-      render: (allergy: Allergy) => (
-        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(allergy.statut)}`}>
-          {allergy.statut}
-        </span>
       )
     },
     {
       key: 'actions',
       label: 'Actions',
-      render: (allergy: Allergy) => (
-        <div className="flex space-x-2">
+      render: (allergie: Allergie) => (
+        <div className="flex space-x-2 justify-center">
           <button
-            onClick={() => handleViewDetails(allergy)}
-            className="text-blue-600 hover:text-blue-800"
+            onClick={() => handleViewDetails(allergie)}
+            className="text-blue-600 hover:text-blue-800 disabled:opacity-50"
             title="Voir détails"
+            disabled={loading}
           >
             <Eye className="h-4 w-4" />
           </button>
           <button
-            onClick={() => handleEditAllergy(allergy)}
-            className="text-green-600 hover:text-green-800"
+            onClick={() => handleEditAllergie(allergie)}
+            className="text-green-600 hover:text-green-800 disabled:opacity-50"
             title="Modifier"
+            disabled={loading}
           >
             <Edit className="h-4 w-4" />
           </button>
           <button
-            onClick={() => handleDeleteAllergy(allergy.id)}
-            className="text-red-600 hover:text-red-800"
+            onClick={() => handleDeleteAllergie(allergie.ID_ALLERGIE)}
+            className="text-red-600 hover:text-red-800 disabled:opacity-50"
             title="Supprimer"
+            disabled={loading}
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -350,54 +227,56 @@ const AllergyManagement: React.FC = () => {
 
   const stats = {
     total: allergies.length,
-    actives: allergies.filter(a => a.statut === 'Actif').length,
-    critiques: allergies.filter(a => a.severite === 'Critique').length,
-    totalPatients: allergies.reduce((sum, a) => sum + a.patientsAfectes, 0)
+    totalPatients: allergies.reduce((sum, a) => sum + (a.patients ? a.patients.length : 0), 0)
   };
 
+        {/* Loading indicator global */}
+    if(loading) {
+      return (
+        <div className="flex items-center justify-center h-64" style={{marginTop: '100px'}}>
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500 mx-auto"></div>
+          </div>
+        </div>
+      )
+    }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Gestion des Allergies</h1>
         <button
           onClick={handleAddAllergy}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+          disabled={loading}
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center space-x-2 disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
           <span>Nouvelle Allergie</span>
         </button>
       </div>
 
+      {/* Messages d'erreur */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center justify-between">
+          <span>{error}</span>
+          <button onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Total</p>
+              <p className="text-sm text-gray-600">Total Allergies</p>
               <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
             </div>
             <AlertTriangle className="h-8 w-8 text-gray-400" />
           </div>
         </div>
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600">Actives</p>
-              <p className="text-2xl font-bold text-green-600">{stats.actives}</p>
-            </div>
-            <Shield className="h-8 w-8 text-green-400" />
-          </div>
-        </div>
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600">Critiques</p>
-              <p className="text-2xl font-bold text-red-600">{stats.critiques}</p>
-            </div>
-            <AlertTriangle className="h-8 w-8 text-red-400" />
-          </div>
-        </div>
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
+        <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-600">Patients Affectés</p>
@@ -421,233 +300,78 @@ const AllergyManagement: React.FC = () => {
                 className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full"
               />
             </div>
-            
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Toutes catégories</option>
-              {categories.map(category => (
-                <option key={category} value={category}>{category}</option>
-              ))}
-            </select>
-
-            <select
-              value={severityFilter}
-              onChange={(e) => setSeverityFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Toutes sévérités</option>
-              {severities.map(severity => (
-                <option key={severity} value={severity}>{severity}</option>
-              ))}
-            </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Tous statuts</option>
-              {statuses.map(status => (
-                <option key={status} value={status}>{status}</option>
-              ))}
-            </select>
-
             <div className="text-sm text-gray-500">
               {filteredAllergies.length} allergie(s) trouvée(s)
             </div>
           </div>
         </div>
 
-        <DataTable
-          data={filteredAllergies}
-          columns={columns}
-          keyField="id"
-        />
+        {filteredAllergies.length > 0 ? (
+          <DataTable
+            data={filteredAllergies}
+            columns={columns}
+            keyField="ID_ALLERGIE"
+          />
+        ) : (
+          <div className="p-8 text-center text-gray-500">
+            <AlertTriangle className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+            <p>Aucune allergie trouvée</p>
+          </div>
+        )}
       </div>
 
       {/* Add/Edit Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
             <h2 className="text-xl font-bold mb-4">
-              {editingAllergy ? 'Modifier l\'Allergie' : 'Nouvelle Allergie'}
+              {editingAllergie ? 'Modifier l\'Allergie' : 'Nouvelle Allergie'}
             </h2>
             
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Informations générales */}
-              <div className="border-b border-gray-200 pb-4">
-                <h3 className="text-lg font-medium text-gray-900 mb-3">Informations générales</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom de l'allergie</label>
-                    <input
-                      type="text"
-                      value={formData.nomAllergie || ''}
-                      onChange={(e) => setFormData({...formData, nomAllergie: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Catégorie</label>
-                    <select
-                      value={formData.categorie || 'Alimentaire'}
-                      onChange={(e) => setFormData({...formData, categorie: e.target.value as any})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      {categories.map(category => (
-                        <option key={category} value={category}>{category}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Sévérité</label>
-                    <select
-                      value={formData.severite || 'Légère'}
-                      onChange={(e) => setFormData({...formData, severite: e.target.value as any})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      {severities.map(severity => (
-                        <option key={severity} value={severity}>{severity}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Statut</label>
-                    <select
-                      value={formData.statut || 'Actif'}
-                      onChange={(e) => setFormData({...formData, statut: e.target.value as any})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      {statuses.map(status => (
-                        <option key={status} value={status}>{status}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Patients affectés</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.patientsAfectes || 0}
-                      onChange={(e) => setFormData({...formData, patientsAfectes: parseInt(e.target.value) || 0})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Symptômes et restrictions */}
-              <div className="border-b border-gray-200 pb-4">
-                <h3 className="text-lg font-medium text-gray-900 mb-3">Symptômes et restrictions</h3>
-                <div className="grid grid-cols-1 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Symptômes</label>
-                    <input
-                      type="text"
-                      value={formData.symptomes?.join(', ') || ''}
-                      onChange={(e) => setFormData({...formData, symptomes: e.target.value.split(', ').filter(s => s.trim())})}
-                      placeholder="Séparer par des virgules"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Ingrédients interdits</label>
-                    <input
-                      type="text"
-                      value={formData.ingredientsInterdits?.join(', ') || ''}
-                      onChange={(e) => setFormData({...formData, ingredientsInterdits: e.target.value.split(', ').filter(i => i.trim())})}
-                      placeholder="Séparer par des virgules"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Plats interdits</label>
-                    <input
-                      type="text"
-                      value={formData.platsInterdits?.join(', ') || ''}
-                      onChange={(e) => setFormData({...formData, platsInterdits: e.target.value.split(', ').filter(p => p.trim())})}
-                      placeholder="Séparer par des virgules"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Substituts recommandés</label>
-                    <input
-                      type="text"
-                      value={formData.substituts?.join(', ') || ''}
-                      onChange={(e) => setFormData({...formData, substituts: e.target.value.split(', ').filter(s => s.trim())})}
-                      placeholder="Séparer par des virgules"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Précautions et notes */}
+            <div className="space-y-4">
               <div>
-                <div className="grid grid-cols-1 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Précautions</label>
-                    <textarea
-                      value={formData.precautions || ''}
-                      onChange={(e) => setFormData({...formData, precautions: e.target.value})}
-                      rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-                    <textarea
-                      value={formData.notes || ''}
-                      onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                      rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Nom de l'allergie *
+                </label>
+                <input
+                  type="text"
+                  value={formData.NOM_ALLERGIE}
+                  onChange={(e) => setFormData({...formData, NOM_ALLERGIE: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  disabled={loading}
+                  placeholder="Entrez le nom de l'allergie"
+                />
               </div>
 
               <div className="flex justify-end space-x-3 pt-4">
                 <button
-                  type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
+                  className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 disabled:opacity-50"
+                  disabled={loading}
                 >
                   Annuler
                 </button>
                 <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  onClick={handleSubmit}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2 disabled:opacity-50"
+                  disabled={loading || !formData.NOM_ALLERGIE.trim()}
                 >
-                  {editingAllergy ? 'Modifier' : 'Créer'}
+                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>{editingAllergie ? 'Modifier' : 'Créer'}</span>
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* Detail Modal */}
-      {showDetailModal && selectedAllergy && (
+      {showDetailModal && selectedAllergie && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto mx-4">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold">
-                Détails - {selectedAllergy.nomAllergie}
+                Détails - {selectedAllergie.NOM_ALLERGIE}
               </h2>
               <button
                 onClick={() => setShowDetailModal(false)}
@@ -657,113 +381,63 @@ const AllergyManagement: React.FC = () => {
               </button>
             </div>
             
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="space-y-6">
               {/* Informations générales */}
               <div className="space-y-4">
-                <div className="border-b border-gray-200 pb-3">
-                  <h3 className="text-lg font-medium text-gray-900">Informations Générales</h3>
-                </div>
+                <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+                  Informations Générales
+                </h3>
                 
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-500">Catégorie:</span>
-                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getCategoryColor(selectedAllergy.categorie)}`}>
-                      {selectedAllergy.categorie}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-500">Sévérité:</span>
-                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getSeverityColor(selectedAllergy.severite)}`}>
-                      {selectedAllergy.severite}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-500">Patients affectés:</span>
-                    <span className="text-sm text-gray-900">{selectedAllergy.patientsAfectes}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-500">Statut:</span>
-                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(selectedAllergy.statut)}`}>
-                      {selectedAllergy.statut}
-                    </span>
+                <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
+                  <div className="bg-gray-50 p-3 rounded-lg">
+                    <span className="text-sm font-medium text-gray-500">Nom: {selectedAllergie.NOM_ALLERGIE}</span>
                   </div>
                 </div>
               </div>
 
-              {/* Symptômes */}
+              {/* Patients affectés */}
               <div className="space-y-4">
-                <div className="border-b border-gray-200 pb-3">
-                  <h3 className="text-lg font-medium text-gray-900">Symptômes</h3>
-                </div>
+                <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+                  Patients Affectés ({selectedAllergie.patients ? selectedAllergie.patients.length : 0})
+                </h3>
                 
-                <div className="space-y-2">
-                  {selectedAllergy.symptomes.map((symptome, index) => (
-                    <div key={index} className="flex items-center space-x-2">
-                      <AlertTriangle className="h-3 w-3 text-red-500" />
-                      <span className="text-sm text-gray-900">{symptome}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+                {selectedAllergie.patients && selectedAllergie.patients.length > 0 ? (
+                  <div className="space-y-3">
+                    {selectedAllergie.patients.map((patient) => (
+                      <div
+                        key={patient.ID_PATIENT}
+                        className="p-5 bg-white rounded-2xl shadow-md hover:shadow-lg transition-shadow duration-300"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                          {/* Infos principales */}
+                          <div>
+                            <p className="text-lg font-semibold text-gray-900">
+                              {patient.personne.PRENOM}{" "}
+                              <span className="uppercase">{patient.personne.NOM}</span>
+                            </p>
+                            <p className="text-sm text-gray-500 mt-1">
+                              <span className="font-medium text-gray-700">Lit:</span> {patient.ID_LIT}{" "}
+                              | <span className="font-medium text-gray-700">Admission:</span>{" "}
+                              {new Date(patient.DATE_ADMISSION).toLocaleDateString()}
+                            </p>
+                            <p className="text-sm text-gray-500 mt-1">
+                              {patient.personne.GENRE} • {patient.personne.TELEPHONE}
+                            </p>
+                          </div>
 
-              {/* Restrictions */}
-              <div className="space-y-4 lg:col-span-2">
-                <div className="border-b border-gray-200 pb-3">
-                  <h3 className="text-lg font-medium text-gray-900">Restrictions et Substituts</h3>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Ingrédients interdits:</h4>
-                    <div className="space-y-1">
-                      {selectedAllergy.ingredientsInterdits.map((ingredient, index) => (
-                        <div key={index} className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
-                          {ingredient}
+                          {/* Contact */}
+                          <div className="text-sm text-blue-600 font-medium hover:underline cursor-pointer">
+                            {patient.personne.EMAIL}
+                          </div>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Substituts recommandés:</h4>
-                    <div className="space-y-1">
-                      {selectedAllergy.substituts.map((substitut, index) => (
-                        <div key={index} className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                          {substitut}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="text-sm font-medium text-gray-700 mb-2">Plats interdits:</h4>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                    {selectedAllergy.platsInterdits.map((plat, index) => (
-                      <div key={index} className="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded">
-                        {plat}
                       </div>
+
                     ))}
                   </div>
-                </div>
-              </div>
-
-              {/* Précautions */}
-              <div className="space-y-4 lg:col-span-2">
-                <div className="border-b border-gray-200 pb-3">
-                  <h3 className="text-lg font-medium text-gray-900">Précautions</h3>
-                </div>
-                
-                <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                  <p className="text-sm text-gray-900">{selectedAllergy.precautions}</p>
-                </div>
-
-                {selectedAllergy.notes && (
-                  <div>
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Notes:</h4>
-                    <div className="p-3 bg-gray-50 rounded-lg">
-                      <p className="text-sm text-gray-900">{selectedAllergy.notes}</p>
-                    </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-500">
+                    <Users className="h-12 w-12 text-gray-300 mx-auto mb-2" />
+                    <p>Aucun patient affecté par cette allergie</p>
                   </div>
                 )}
               </div>
@@ -779,7 +453,7 @@ const AllergyManagement: React.FC = () => {
               <button 
                 onClick={() => {
                   setShowDetailModal(false);
-                  handleEditAllergy(selectedAllergy);
+                  handleEditAllergie(selectedAllergie);
                 }}
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
               >
@@ -794,4 +468,3 @@ const AllergyManagement: React.FC = () => {
 };
 
 export default AllergyManagement;
-

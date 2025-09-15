@@ -14,7 +14,7 @@ class PathologieController extends Controller
      */
     public function index()
     {
-        $pathologies = Pathologie::all();
+        $pathologies = Pathologie::with('patients.personne')->get();
 
         if($pathologies->isEmpty()) {
             return $this->error(null, 'Aucune pathologie trouvé !', 404);
@@ -42,7 +42,7 @@ class PathologieController extends Controller
      */
     public function show($id)
     {
-        $pathologie = Pathologie::find($id);
+        $pathologie = Pathologie::with('patients.personne')->find($id);
 
         if(!$pathologie) { 
             return $this->error(null, 'Pathologie non trouvé !', 404);

@@ -12,7 +12,7 @@ class PlatController extends Controller
 
     public function index()
     {
-        $plats = Plat::with('ingredients')->get();
+        $plats = Plat::with('ingredients.allergies')->get();
 
         if($plats->isEmpty()) {
             return $this->error(null, 'Aucun plat pour le moment', 404);
@@ -46,7 +46,7 @@ class PlatController extends Controller
      */
     public function show($id)
     {
-        $plat = Plat::with('ingredients')->find($id);
+        $plat = Plat::with('ingredients.allergies')->find($id);
 
         if (!$plat) {
             return $this->error(null, 'Plat not found', 404);
@@ -66,14 +66,19 @@ class PlatController extends Controller
 
         $request->validate([
             'NOM_PLAT' => 'sometimes|required|string|max:50',
-            'DESCRIPTION' => 'sometimes|nullable|string',
+            'DESCRIPTION' => 'sometimes|string',
             'INGREDIENTS' => 'sometimes|array',
             'INGREDIENTS.*' => 'exists:ingredient,ID_INGREDIENT',
         ]);
 
-        if($request->has(['NOM_PLAT', 'DESCRIPTION'])) {
+        if($request->has('NOM_PLAT')) {
             $plat->update([
                 'NOM_PLAT' => $request->NOM_PLAT,
+            ]);
+        }
+
+        if($request->has('DESCRIPTION')) {
+            $plat->update([
                 'DESCRIPTION' => $request->DESCRIPTION
             ]);
         }

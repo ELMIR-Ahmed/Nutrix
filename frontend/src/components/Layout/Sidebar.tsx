@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Users, Bed, UserCheck, ChefHat, UtensilsCrossed, Truck, Settings, Guitar as Hospital, CalendarDays, Package, AlertTriangle } from 'lucide-react';
+import { Home, Users, Bed, UserCheck, ChefHat, UtensilsCrossed, Truck, Settings, Guitar as Hospital, CalendarDays, Package, AlertTriangle, HeartPulse } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface SidebarProps {
@@ -29,6 +29,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           { to: '/dieteticien/plats', icon: UtensilsCrossed, label: 'Gestion des plats' },
           { to: '/dieteticien/ingredients', icon: Package, label: 'Gestion des ingrédients' },
           { to: '/dieteticien/allergies', icon: AlertTriangle, label: 'Gestion des allergies' },
+          { to: '/dieteticien/pathologies', icon: HeartPulse, label: 'Gestion des pathologies' },
           { to: '/dieteticien/menus', icon: CalendarDays, label: 'Gestion des menus' },
         ];
       case 'cuisinier':

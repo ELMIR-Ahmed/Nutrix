@@ -18,6 +18,7 @@ import AllergyManagement from './components/Dieteticien/AllergyManagement';
 import MenuManagement from './components/Dieteticien/MenuManagement';
 import MenuConsultation from './components/Cook/MenuConsultation';
 import DistributorDashboard from './components/Distributor/DistributorDashboard';
+import PathologiesManagement from './components/Dieteticien/PathologiesManagement';
 import Profile from './components/Profile';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode; allowedRoles?: string[] }> = ({ 
@@ -133,6 +134,11 @@ const AppRoutes: React.FC = () => {
         <Route path="dieteticien/allergies" element={
           <ProtectedRoute allowedRoles={['dieteticien']}>
             <AllergyManagement />
+          </ProtectedRoute>
+        } />
+        <Route path="dieteticien/pathologies" element={
+          <ProtectedRoute allowedRoles={['dieteticien']}>
+            <PathologiesManagement />
           </ProtectedRoute>
         } />
         <Route path="dieteticien/menus" element={

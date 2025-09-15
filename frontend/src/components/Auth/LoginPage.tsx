@@ -66,7 +66,7 @@ const LoginPage: React.FC = () => {
       <div className="max-w-md w-full space-y-8">
         <div className="text-center">
           <div className="mx-auto h-16 w-16 bg-blue-600 rounded-xl flex items-center justify-center"  style={{padding : '0px 50px'}}>
-            <span className="text-white font-bold text-xl">NITRIX</span>
+            <span className="text-white font-bold text-xl">NUTRIX</span>
           </div>
           <h2 className="mt-6 text-3xl font-bold text-gray-900">
             Système de Gestion des Repas

@@ -15,7 +15,7 @@ class ServiceController extends Controller
      */
     public function index()
     {
-        $services = Service::with('salles.lits')->get();
+        $services = Service::with('salles.lits', 'menu_standard.menu.repas.plats')->get();
 
         if ($services->isEmpty()) {
             return $this->error(null, 'Aucun service trouvé !', 404);
@@ -48,7 +48,7 @@ class ServiceController extends Controller
      */
     public function show($id)
     {
-        $service = Service::with('salles.lits')->find($id);
+        $service = Service::with('salles.lits', 'menu_standard.menu.repas.plats')->find($id);
 
         if (!$service) {
             return $this->error(null, 'Service introuvable !', 404);

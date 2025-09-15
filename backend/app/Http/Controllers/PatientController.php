@@ -18,7 +18,7 @@ class PatientController extends Controller
      */
     public function index()
     {
-        $patients = Patient::with('personne', 'lit.salle.service', 'allergies', 'pathologies')->get();
+        $patients = Patient::with('personne', 'lit.salle.service.menu_standard.menu.repas.plats.ingredients.allergies', 'allergies', 'pathologies', 'menu_specialise.menu.repas.plats')->get();
 
         if($patients->isEmpty()) {
             return $this->error(null, 'Aucun patient trouvé !', 404);
@@ -92,7 +92,7 @@ class PatientController extends Controller
      */
     public function show($id)
     {
-        $patient = Patient::with('personne', 'lit')->find($id);
+        $patient = Patient::with('personne', 'lit.salle.service.menu_standard.menu.repas.plats.ingredients.allergies', 'menu_specialise.menu.repas.plats')->find($id);
 
         if(!$patient) {
             return $this->error(null, "Patient non trouvé !", 404);
